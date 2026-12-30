@@ -50,15 +50,20 @@
 
 ## 快速开始（Ollama）
 
-### 1. 下载模型
+### 1. 从 HuggingFace 下载模型
+
+模型文件统一托管在 [HuggingFace · Phanai/qwen_extractor](https://huggingface.co/Phanai/qwen_extractor/tree/main)：
 
 ```bash
+# 0.8B V5
 curl -LO https://huggingface.co/Phanai/qwen_extractor/resolve/main/qwen3.5_0.8b_news_extractor_v5.gguf
-# 或 2B：
+# 或 2B V4.1
 curl -LO https://huggingface.co/Phanai/qwen_extractor/resolve/main/qwen3.5_2b_news_extractor_v4.gguf
 ```
 
 ### 2. 编写 Modelfile（必需）
+
+仓库已提供与模型配套的 Modelfile：`exports/Modelfile.qwen_extractor_0_8b_v5`（0.8B V5）与 `exports/Modelfile.qwen_extractor_2b_v4`（2B V4.1）。其内容如下：
 
 ⚠️ 模型**未内嵌对话模板**，Ollama 默认模板与之不匹配，将导致输出格式异常。TEMPLATE 必须与训练时的 ChatML 逐字一致：
 
@@ -119,9 +124,9 @@ curl http://localhost:11434/api/chat -d '{
 
 **训练数据并非网络爬取或人工编写，而是来自真实生产环境**：管线每天运行时，自动将「原始正文 + DeepSeek 输出」成对归档。以归档库中的真实配对作为金标准（教师模型为 DeepSeek），并合成少量 SKIP 样本。0.8B V5 当前共 **241 条**（205 训练 / 36 验证），较 V4 的 167 条扩充并清洗了教师摘要的超长尾部；2B V4.1 沿用 167 条（150 训练 / 17 验证）。
 
-训练配置：免费 Colab T4 + Unsloth + LoRA（r=16，覆盖全部线性层），损失仅计算在回答部分（避免模型学习复述正文），按验证损失择优加载以防止过拟合，导出 Q4_K_M GGUF。完整可复现流程见两份训练笔记（`Qwen3_5_*_SFT训练笔记*.ipynb`），覆盖环境安装至模型导出的全部步骤。
+训练配置：免费 Colab T4 + Unsloth + LoRA（r=16，覆盖全部线性层），损失仅计算在回答部分（避免模型学习复述正文），按验证损失择优加载以防止过拟合，导出 Q4_K_M GGUF。完整可复现流程见两份训练笔记（`Qwen3_5_*_SFT训练笔记*.ipynb`，已随仓库精简移出，保留在 Git 历史中），覆盖环境安装至模型导出的全部步骤。
 
-**数据飞轮**：管线每运行一轮，归档库自动积累新的金标准配对；每周执行一次 `python work/build_dataset.py --live` 即可扩充训练集并重新训练。线上失败案例（触发云端兜底重提的记录）天然构成「小模型输出错误 → 教师输出正确」的困难样本，优先回灌至训练集。
+**数据飞轮**：管线每运行一轮，归档库自动积累新的金标准配对；每周执行一次 `python work/build_dataset.py --live`（脚本保留在 Git 历史中）即可扩充训练集并重新训练。线上失败案例（触发云端兜底重提的记录）天然构成「小模型输出错误 → 教师输出正确」的困难样本，优先回灌至训练集。
 
 ## 效果评估
 
@@ -168,7 +173,7 @@ V5 在 V4 基础上扩充数据（167→241 条）并清洗教师摘要的超长
 
 **指标解读**：标题基本可直接采用；摘要属于「忠实但选材不同」——模型与教师各自选取正文中的事实簇，字符相似度不高并不代表错误。但数字召回 0.48 意味着不应假设教师提到的每个数字都被保留；对数字敏感的下游环节，请保留校验机制（见下节）。
 
-评测脚本与全量数据位于 `work/sft_eval/`，指标可复算；完整报告见 `work/sft_eval/SFT三轮结果分析.md`。
+评测脚本、全量数据与完整报告（`work/sft_eval/SFT三轮结果分析.md`）已随仓库精简移出，保留在 Git 历史中，指标可复算。
 
 ## 边界与局限（使用前必读）
 
@@ -180,18 +185,17 @@ V5 在 V4 基础上扩充数据（167→241 条）并清洗教师摘要的超长
 6. **2B 的速度代价**：老笔记本 CPU 上约 11 token/s，长文单条近 1 分钟。其质量收益目前已验证的部分集中在输出纪律（消除了摘要超长问题）；标题对齐与数字召回尚未单独进行线上评测，不应默认其数字保真度更高。
 7. **推荐使用场景**：以小模型承担批量初步提取，配合管线校验器兜底（格式/长度/数字校验，校验失败转云端大模型重提）。该架构已在本项目中得到验证——SFT 的目标是降低兜底触发率，而非完全取消兜底环节。
 
-## 项目文件导览
+## 仓库结构
+
+本仓库仅保留 README 与 Ollama Modelfile，模型文件统一托管在 [HuggingFace · Phanai/qwen_extractor](https://huggingface.co/Phanai/qwen_extractor/tree/main)：
 
 | 文件 | 说明 |
 |---|---|
-| `SFT方向分析.md` | 项目背景与决策：数据盘点、失败模式诊断、方向决策、验收标准 |
-| `Qwen3_5_0_8B_SFT训练笔记 V4.ipynb` | 0.8B 训练笔记，覆盖 Colab 免费 T4 上的完整训练与导出流程 |
-| `Qwen3_5_2B_SFT训练笔记 V4.1.ipynb` | 2B 训练笔记（含导出工具链版本锁定，防止 GGUF 与 Ollama 不兼容） |
-| `data/` | 正式数据集（滚动更新），Alpaca 三键格式 |
-| `work/build_dataset.py` | 数据构建脚本，`--live` 在线拉取归档库构建（数据飞轮入口） |
-| `work/perf_test.pl` | Ollama 部署性能测试（真实样本 + 生产参数） |
-| `work/sft_eval/` | 线上对照评测全套：拉取脚本、指标复算、完整报告 |
-| `exports/` | 导出的 GGUF 与 Modelfile（0.8B V5 / 2B V4.1；GGUF 走 HuggingFace 不入库） |
+| `README.md` | 项目说明、任务契约、部署方式与评测结论 |
+| `exports/Modelfile.qwen_extractor_0_8b_v5` | 0.8B V5 的 Ollama Modelfile |
+| `exports/Modelfile.qwen_extractor_2b_v4` | 2B V4.1 的 Ollama Modelfile |
+
+训练笔记、数据集、构建与评测脚本、性能测试脚本等已从当前版本移除，仍保留在 Git 历史中（如需查阅可回溯历史提交）。
 
 ## 许可
 
