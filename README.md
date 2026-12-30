@@ -1,5 +1,13 @@
 # qwen_extractor
 
+## 版本更新
+
+| 版本 | 发布时间 |
+|---|---|
+| V5（0.8B） | 2026-12 |
+| V4.1（2B） | 2026-11 |
+| V4（0.8B / 2B） | 2026-11 |
+
 将 **Qwen3.5 小模型（0.8B / 2B）** 微调为「科技新闻标题 + 摘要提取器」：输入一篇科技新闻正文，输出固定格式的中文标题与摘要。支持纯 CPU 推理，用于在新闻管线中替代云端大模型 API。
 
 模型下载：[HuggingFace · Phanai/qwen_extractor](https://huggingface.co/Phanai/qwen_extractor)

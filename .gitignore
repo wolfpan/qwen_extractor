@@ -1,0 +1,4 @@
+# 模型 GGUF 体积大，不入库（模型从 HuggingFace 下载）
+*.gguf
+# 训练笔记本（Colab）不入库
+*.ipynb
