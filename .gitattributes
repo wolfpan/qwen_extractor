@@ -1,0 +1,2 @@
+# Modelfile 内嵌 ChatML 模板，必须保持 LF（CRLF 会破坏模板逐字一致性）
+exports/Modelfile* -text
